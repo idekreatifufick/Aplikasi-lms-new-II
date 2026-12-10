@@ -667,6 +667,7 @@
   storageBucket: "lms-new-ii.firebasestorage.app",
   messagingSenderId: "111545802493",
   appId: "1:111545802493:web:6495edd8555bc8eb04e894"
+};
     };
 
     let fbApp = null, auth = null, db = null, storage = null;
@@ -916,6 +917,7 @@
         const cols = ['categories', 'courses', 'tools', 'templates', 'market_products', 'membership_plans', 'announcements'];
         const isAdmin = state.user && state.user.role === 'admin';
         if (isAdmin) {
+          cols.push('users', 'admin_roles', 'transactions', 'user_access', 'memberships', 'activity_logs');
           cols.push('users', 'transactions', 'user_access', 'memberships', 'activity_logs');
         }
         await Promise.all(cols.map(async (c) => {
@@ -2837,6 +2839,10 @@
                 return;
               }
               let userData = { id: fbUser.uid, name: fbUser.displayName || fbUser.email.split('@')[0], email: fbUser.email, role: 'user', status: 'active' };
+              const uSnap = await getDoc(doc(db, 'users', fbUser.uid));
+              if (uSnap.exists()) userData = { ...userData, ...uSnap.data(), id: fbUser.uid };
+              const admSnap = await getDoc(doc(db, 'admin_roles', fbUser.uid));
+              if (admSnap.exists()) userData.permissions = admSnap.data().permissions || [];
               try {
                 const uSnap = await getDoc(doc(db, 'users', fbUser.uid));
                 if (uSnap.exists()) {
@@ -2854,4 +2860,16 @@
               await enterApp(userData);
             });
           } catch (err) {
-            document.getElementById('auth-
+            document.getElementById('auth-screen').classList.remove('hidden');
+            const errEl = document.getElementById('auth-error');
+            if (errEl) {
+              errEl.textContent = 'Gagal menghubungkan ke Firebase. Periksa firebaseConfig Anda: ' + (err.message || err);
+              errEl.classList.remove('hidden');
+            }
+          }
+        }
+      })();
+  </script>
+</body>
+
+</html>
