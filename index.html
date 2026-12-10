@@ -661,7 +661,7 @@
 
     // PASTE FIREBASE CONFIG ANDA DI SINI
     const firebaseConfig = {
-       apiKey: "AIzaSyC6BSGEwwguaU2IN4KJf234rFLONkMwiDs",
+      apiKey: "AIzaSyC6BSGEwwguaU2IN4KJf234rFLONkMwiDs",
   authDomain: "lms-new-ii.firebaseapp.com",
   projectId: "lms-new-ii",
   storageBucket: "lms-new-ii.firebasestorage.app",
@@ -917,6 +917,7 @@
         const isAdmin = state.user && state.user.role === 'admin';
         if (isAdmin) {
           cols.push('users', 'admin_roles', 'transactions', 'user_access', 'memberships', 'activity_logs');
+          cols.push('users', 'transactions', 'user_access', 'memberships', 'activity_logs');
         }
         await Promise.all(cols.map(async (c) => {
           const snap = await getDocs(collection(db, c));
@@ -2841,6 +2842,20 @@
               if (uSnap.exists()) userData = { ...userData, ...uSnap.data(), id: fbUser.uid };
               const admSnap = await getDoc(doc(db, 'admin_roles', fbUser.uid));
               if (admSnap.exists()) userData.permissions = admSnap.data().permissions || [];
+              try {
+                const uSnap = await getDoc(doc(db, 'users', fbUser.uid));
+                if (uSnap.exists()) {
+                  userData = { ...userData, ...uSnap.data(), id: fbUser.uid };
+                } else {
+                  await setDoc(doc(db, 'users', fbUser.uid), {
+                    name: userData.name, email: userData.email, role: 'user', status: 'active',
+                    membership_status: 'none', created_at: new Date().toISOString()
+                  });
+                }
+              } catch (uErr) {
+                console.error(uErr);
+                toast('Izin Firestore belum aktif. Pastikan firestore.rules sudah di-Publish di Firebase Console.', 'error');
+              }
               await enterApp(userData);
             });
           } catch (err) {
