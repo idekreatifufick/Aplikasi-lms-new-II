@@ -1418,13 +1418,10 @@
     function isDirectFileUrl(url = '') {
       if (!url) return false;
       if (url.startsWith('data:')) return true;
-      if (url.includes('firebasestorage.googleapis.com')) return true;
       if (/drive\.google\.com|dropbox\.com|firebasestorage\.googleapis\.com/i.test(url)) return true;
       return /\.(zip|rar|7z|pdf|docx?|xlsx?|pptx?|csv|json|html?|svg|png|jpe?g|webp|mp4|mp3)(\?|$)/i.test(url);
     }
 
-    async function downloadFile(url, filename = 'download') {
-      if (!url) { toast('File belum tersedia.', 'error'); return; }
     async function downloadFile(rawUrl, filename = 'download') {
       const url = toDirectDownloadUrl(rawUrl);
       if (!url) { toast('Tautan file belum tersedia.', 'error'); return; }
@@ -1442,7 +1439,6 @@
         return;
       }
       try {
-        toast('Menyiapkan unduhan...', 'info');
         toast('Memulai unduhan...', 'info');
         const res = await fetch(url);
         if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -1561,7 +1557,6 @@
           const task = uploadBytesResumable(sRef, file);
           task.on('state_changed',
             (snap) => { if (progBar) progBar.style.width = `${Math.round((snap.bytesTransferred / snap.totalBytes) * 100)}%`; },
-            (err) => { toast('Upload gagal: ' + err.message, 'error'); },
             async () => { await fallbackToInlineImage(); },
             async () => {
               const url = await getDownloadURL(task.snapshot.ref);
@@ -1574,8 +1569,6 @@
               toast('File berhasil diunggah!', 'success');
             }
           );
-        } catch (err) {
-          toast('Error upload: ' + err.message, 'error');
         } catch (_) {
           await fallbackToInlineImage();
         }
@@ -2299,7 +2292,6 @@
     <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
       ${list.map(t => {
           const ok = userHasAccess('tool', t);
-          const isFile = isDirectFileUrl(t.url) || Boolean(t.file_name);
           const isDl = t.direct_download !== false || isDirectFileUrl(t.url);
           const dlName = t.file_name || `${t.slug || 'tool'}`;
           return `
@@ -2310,7 +2302,6 @@
             <p class="text-xs text-[var(--text-secondary)]">${esc(t.description)}</p>
             <div class="p-3 rounded-xl bg-[var(--bg-surface-alt)] text-[11px]"><strong>Panduan:</strong> ${esc(t.guide || '-')}</div>
             ${ok
-              ? (isFile
               ? (isDl
                 ? `<button onclick="window.app.downloadFile('${esc(t.url)}','${esc(dlName)}')" class="btn-primary text-xs w-full">Unduh Tool</button>`
                 : `<a href="${esc(t.url)}" target="_blank" rel="noopener" class="btn-primary text-xs w-full">Buka Tool ↗</a>`)
@@ -2327,7 +2318,6 @@
     <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
       ${list.map(t => {
           const ok = userHasAccess('template', t);
-          const isFile = isDirectFileUrl(t.file_url) || Boolean(t.file_name);
           const isDl = t.direct_download !== false || isDirectFileUrl(t.file_url);
           const dlName = t.file_name || `${t.slug || 'template'}`;
           return `
@@ -2337,7 +2327,6 @@
             <h3 class="font-bold text-sm">${esc(t.name)}</h3>
             <p class="text-xs text-[var(--text-secondary)]">${esc(t.description)}</p>
             ${ok
-              ? (isFile
               ? (isDl
                 ? `<button onclick="window.app.downloadFile('${esc(t.file_url)}','${esc(dlName)}')" class="btn-primary text-xs w-full">Unduh File</button>`
                 : `<a href="${esc(t.file_url)}" target="_blank" rel="noopener" class="btn-primary text-xs w-full">Buka Tautan ↗</a>`)
@@ -2577,7 +2566,6 @@
       }
 
       function openToolModal(id = null) {
-        const t = id ? state.data.tools.find(x => x.id === id) : { name: '', description: '', category: 'AI & Automation', url: '', guide: '', is_free: true, thumbnail: '' };
         const t = id ? state.data.tools.find(x => x.id === id) : { name: '', description: '', category: 'AI & Automation', url: '', guide: '', is_free: true, direct_download: true, thumbnail: '' };
         openModal(`
     <h3 class="text-lg font-bold mb-4">${id ? 'Edit Tool' : 'Tambah Tool'}</h3>
@@ -2586,13 +2574,9 @@
       <textarea id="cat_desc" rows="2" class="input-field" placeholder="Deskripsi">${esc(t.description)}</textarea>
       <div class="grid grid-cols-2 gap-3">
         <input id="cat_cat" class="input-field" placeholder="Kategori" value="${esc(t.category)}" />
-        <input id="cat_url" class="input-field" placeholder="URL Tujuan (opsional jika upload file)" value="${isDirectFileUrl(t.url) ? '' : esc(t.url)}" />
         <input id="cat_url" class="input-field" placeholder="Link Tujuan (Google Drive / GitHub / URL File)" value="${esc(t.url)}" required />
       </div>
       <input id="cat_guide" class="input-field" placeholder="Panduan singkat" value="${esc(t.guide || '')}" />
-      <label class="text-xs flex items-center gap-2"><input id="cat_free" type="checkbox" ${t.is_free ? 'checked' : ''} /> Gratis untuk semua member</label>
-      ${renderUploadWidget('cat_file', isDirectFileUrl(t.url) ? t.url : '', 'Upload File Tool (ZIP, HTML, PDF, dll. — Opsional)', '.zip,.rar,.pdf,.html,.json,.csv,.exe,.msi,image/*', 'tools_files')}
-      ${renderUploadWidget('cat_thumb', t.thumbnail, 'Thumbnail Tool (Gambar)', 'image/*', 'tools')}
       <div class="flex flex-wrap gap-4">
         <label class="text-xs flex items-center gap-2 cursor-pointer"><input id="cat_free" type="checkbox" ${t.is_free ? 'checked' : ''} /> Gratis untuk semua user</label>
         <label class="text-xs flex items-center gap-2 cursor-pointer"><input id="cat_direct_dl" type="checkbox" ${t.direct_download !== false ? 'checked' : ''} /> Langsung download saat diklik</label>
@@ -2603,7 +2587,6 @@
       }
 
       function openTemplateModal(id = null) {
-        const t = id ? state.data.templates.find(x => x.id === id) : { name: '', description: '', category: 'UI/UX & Web Design', format: 'HTML / ZIP', file_url: '', price: 0, thumbnail: '' };
         const t = id ? state.data.templates.find(x => x.id === id) : { name: '', description: '', category: 'UI/UX & Web Design', format: 'HTML / ZIP', file_url: '', price: 0, direct_download: true, thumbnail: '' };
         openModal(`
     <h3 class="text-lg font-bold mb-4">${id ? 'Edit Template' : 'Tambah Template'}</h3>
@@ -2615,9 +2598,6 @@
         <input id="cat_format" class="input-field" placeholder="Format" value="${esc(t.format)}" />
         <input id="cat_price" type="number" class="input-field" placeholder="Harga" value="${t.price || 0}" />
       </div>
-      <input id="cat_url" class="input-field" placeholder="Link Eksternal (opsional jika upload file di bawah)" value="${isDirectFileUrl(t.file_url) ? '' : esc(t.file_url)}" />
-      ${renderUploadWidget('cat_file', isDirectFileUrl(t.file_url) ? t.file_url : '', 'Upload File Template (ZIP, PDF, XLSX, HTML, dll.)', '.zip,.rar,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.html,.json,.csv,image/*', 'templates_files')}
-      ${renderUploadWidget('cat_thumb', t.thumbnail, 'Preview Template (Gambar)', 'image/*', 'templates')}
       <input id="cat_url" class="input-field" placeholder="Link Tujuan (Google Drive / GitHub / URL File)" value="${esc(t.file_url)}" required />
       <label class="text-xs flex items-center gap-2 cursor-pointer"><input id="cat_direct_dl" type="checkbox" ${t.direct_download !== false ? 'checked' : ''} /> Langsung download saat diklik</label>
       ${renderUploadWidget('cat_thumb', t.thumbnail, 'Preview Template (Gambar)', 'image/*', 'templates', '1280 × 720 px (16:9, JPG/PNG/WEBP)')}
@@ -2626,7 +2606,6 @@
       }
 
       function openMarketModal(id = null) {
-        const m = id ? state.data.market_products.find(x => x.id === id) : { name: '', short_desc: '', category: 'AI & Automation', product_type: 'Ebook PDF', file_url: '', price: 0, thumbnail: '' };
         const m = id ? state.data.market_products.find(x => x.id === id) : { name: '', short_desc: '', category: 'AI & Automation', product_type: 'Ebook PDF', file_url: '', price: 0, direct_download: true, thumbnail: '' };
         openModal(`
     <h3 class="text-lg font-bold mb-4">${id ? 'Edit Produk Market' : 'Tambah Produk Market'}</h3>
@@ -2638,9 +2617,6 @@
         <input id="cat_format" class="input-field" placeholder="Jenis Produk" value="${esc(m.product_type)}" />
         <input id="cat_price" type="number" class="input-field" placeholder="Harga" value="${m.price || 0}" />
       </div>
-      <input id="cat_url" class="input-field" placeholder="Link Eksternal (opsional jika upload file di bawah)" value="${isDirectFileUrl(m.file_url) ? '' : esc(m.file_url)}" />
-      ${renderUploadWidget('cat_file', isDirectFileUrl(m.file_url) ? m.file_url : '', 'Upload File Produk Digital (ZIP, PDF, dll.)', '.zip,.rar,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.html,.json,.csv,image/*', 'market_files')}
-      ${renderUploadWidget('cat_thumb', m.thumbnail, 'Thumbnail Produk (Gambar)', 'image/*', 'market')}
       <input id="cat_url" class="input-field" placeholder="Link Tujuan (Google Drive / GitHub / URL File)" value="${esc(m.file_url)}" required />
       <label class="text-xs flex items-center gap-2 cursor-pointer"><input id="cat_direct_dl" type="checkbox" ${m.direct_download !== false ? 'checked' : ''} /> Langsung download saat diklik</label>
       ${renderUploadWidget('cat_thumb', m.thumbnail, 'Thumbnail Produk (Gambar)', 'image/*', 'market', '1280 × 720 px (16:9) / 800 × 800 px (1:1)')}
@@ -2654,22 +2630,13 @@
         const desc = document.getElementById('cat_desc').value;
         const price = Number(document.getElementById('cat_price')?.value || 0);
         const isFree = document.getElementById('cat_free') ? document.getElementById('cat_free').checked : price === 0;
-        const fileEl = document.getElementById('cat_file');
-        const uploadedFileUrl = fileEl?.value || '';
-        const urlInput = document.getElementById('cat_url').value.trim();
-        const finalFileUrl = uploadedFileUrl || urlInput;
-        if (!finalFileUrl) { toast('Harap isi URL atau unggah file digital terlebih dahulu.', 'error'); return; }
         const directDl = document.getElementById('cat_direct_dl') ? document.getElementById('cat_direct_dl').checked : true;
         const finalFileUrl = document.getElementById('cat_url').value.trim();
         if (!finalFileUrl) { toast('Harap isi Link / URL Tujuan terlebih dahulu.', 'error'); return; }
         const payload = {
           name, slug: slugify(name), category: document.getElementById('cat_cat').value,
-          is_free: isFree, price, status: 'published', thumbnail: document.getElementById('cat_thumb').value
           is_free: isFree, direct_download: directDl, price, status: 'published', thumbnail: document.getElementById('cat_thumb').value
         };
-        if (col === 'tools') { payload.description = desc; payload.url = finalFileUrl; if (fileEl?.dataset?.filename) payload.file_name = fileEl.dataset.filename; payload.guide = document.getElementById('cat_guide').value; }
-        if (col === 'templates') { payload.description = desc; payload.file_url = finalFileUrl; if (fileEl?.dataset?.filename) payload.file_name = fileEl.dataset.filename; payload.format = document.getElementById('cat_format').value; }
-        if (col === 'market_products') { payload.short_desc = desc; payload.file_url = finalFileUrl; if (fileEl?.dataset?.filename) payload.file_name = fileEl.dataset.filename; payload.product_type = document.getElementById('cat_format').value; }
         if (col === 'tools') { payload.description = desc; payload.url = finalFileUrl; payload.guide = document.getElementById('cat_guide').value; }
         if (col === 'templates') { payload.description = desc; payload.file_url = finalFileUrl; payload.format = document.getElementById('cat_format').value; }
         if (col === 'market_products') { payload.short_desc = desc; payload.file_url = finalFileUrl; payload.product_type = document.getElementById('cat_format').value; }
@@ -2860,7 +2827,6 @@
         const item = (map[type] || []).find(x => x.id === id);
         if (!item) return;
         const url = item.url || item.file_url;
-        const isFile = isDirectFileUrl(url) || Boolean(item.file_name);
         const isDl = item.direct_download !== false || isDirectFileUrl(url);
         const dlName = item.file_name || `${item.slug || 'file'}`;
         openModal(`
@@ -2869,7 +2835,6 @@
     ${item.guide ? `<div class="p-3 rounded-xl bg-[var(--bg-surface-alt)] text-xs mb-4"><strong>Panduan:</strong> ${esc(item.guide)}</div>` : ''}
     <div class="flex justify-end gap-2">
       <button onclick="window.app.closeModal()" class="btn-secondary text-xs">Tutup</button>
-      ${isFile
       ${isDl
             ? `<button onclick="window.app.downloadFile('${esc(url)}','${esc(dlName)}')" class="btn-primary text-xs">Unduh File</button>`
             : `<a href="${esc(url)}" target="_blank" rel="noopener" class="btn-primary text-xs">Buka Tautan ↗</a>`}
