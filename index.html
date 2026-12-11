@@ -1425,36 +1425,56 @@
     async function downloadFile(rawUrl, filename = 'download') {
       const url = toDirectDownloadUrl(rawUrl);
       if (!url) { toast('Tautan file belum tersedia.', 'error'); return; }
+
       const trigger = (href, name) => {
         const a = document.createElement('a');
         a.href = href;
-        a.download = name;
+        if (name) a.download = name;
         document.body.appendChild(a);
         a.click();
         a.remove();
       };
+
       if (url.startsWith('data:')) {
         trigger(url, filename);
         toast('Mengunduh file...', 'success');
         return;
       }
+
+      // Untuk link Google Drive / Dropbox, langsung buka tautan export=download tanpa fetch agar browser mengunduh file asli (bukan .htm)
+      if (/drive\.google\.com\/uc\?|dropbox\.com/i.test(url)) {
+        window.open(url, '_blank', 'noopener');
+        toast('Memulai unduhan file dari tautan...', 'info');
+        return;
+      }
+
       try {
-        toast('Memulai unduhan...', 'info');
+        toast('Menyiapkan unduhan file...', 'info');
         const res = await fetch(url);
         if (!res.ok) throw new Error('HTTP ' + res.status);
+        const ctype = (res.headers.get('content-type') || '').toLowerCase();
+        // Jika server mengembalikan halaman HTML (bukan file .html asli), buka di tab baru agar tidak terdownload sebagai .htm
+        if (ctype.includes('text/html') && !/\.html?(\?|$)/i.test(url)) {
+          window.open(rawUrl, '_blank', 'noopener');
+          toast('Tautan berupa halaman web, dibuka di tab baru.', 'info');
+          return;
+        }
         const blob = await res.blob();
+        const disp = res.headers.get('content-disposition') || '';
+        const dispMatch = disp.match(/filename\*?=(?:UTF-8'')?"?([^";\n]+)"?/i);
+        const urlName = url.split('?')[0].split('/').pop();
+        let finalName = (dispMatch && dispMatch[1]) || (urlName && urlName.includes('.') ? decodeURIComponent(urlName) : filename);
+        if (!finalName.includes('.')) {
+          const extMap = { 'application/zip': '.zip', 'application/x-zip-compressed': '.zip', 'application/x-rar-compressed': '.rar', 'application/pdf': '.pdf', 'text/markdown': '.md', 'text/plain': '.txt', 'application/json': '.json', 'text/csv': '.csv', 'image/png': '.png', 'image/jpeg': '.jpg', 'image/webp': '.webp' };
+          const mimeKey = Object.keys(extMap).find(k => ctype.includes(k));
+          if (mimeKey) finalName += extMap[mimeKey];
+        }
         const objUrl = URL.createObjectURL(blob);
-        trigger(objUrl, filename);
+        trigger(objUrl, finalName);
         setTimeout(() => URL.revokeObjectURL(objUrl), 5000);
+        toast('File berhasil diunduh: ' + finalName, 'success');
       } catch (_) {
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = filename;
-        a.target = '_blank';
-        a.rel = 'noopener';
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
+        window.open(url, '_blank', 'noopener');
       }
     }
 
