@@ -2327,6 +2327,8 @@
         ` : `<p class="text-xs text-[var(--text-secondary)]">Belum ada materi atau link video pada kursus ini.</p>`)
     }
       </div >
+        ` : `<p class="text-xs text-[var(--text-secondary)]">Belum ada materi atau link video pada kursus ini.</p>`)}
+      </div>
       <div class="lg:col-span-4 surface-card p-5 space-y-4">
         <h3 class="font-bold text-sm">Kurikulum Kursus</h3>
         ${(c.sections || []).map(s => `
@@ -2339,6 +2341,7 @@
               </button>`).join('')}
           </div>`).join('') || `<div class="surface-card p-8 text-center text-xs text-[var(--text-secondary)] col-span-full">Belum ada paket membership yang tersedia.</div>`}
       </div>`).join('') || ` < p class="text-xs text-[var(--text-secondary)]" > Belum ada modul kurikulum.</p > `}
+          </div>`).join('') || `<p class="text-xs text-[var(--text-secondary)]">Belum ada modul kurikulum.</p>`}
       </div>
     </div>`;
       }
