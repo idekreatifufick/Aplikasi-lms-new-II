@@ -2075,9 +2075,6 @@
         </div>
       </div>
       <div class="lg:col-span-5 surface-card p-6 space-y-4">
-        ${renderUploadWidget('br_logo_light', b.logo_light_url || b.logo_url, 'Logo Light Mode', 'image/*', 'branding')}
-        ${renderUploadWidget('br_logo_dark', b.logo_dark_url, 'Logo Dark Mode (Opsional)', 'image/*', 'branding')}
-        ${renderUploadWidget('br_favicon', b.favicon_url, 'Favicon (PNG/ICO)', 'image/*', 'branding')}
         ${renderUploadWidget('br_logo_light', b.logo_light_url || b.logo_url, 'Logo Light Mode', 'image/*', 'branding', '512 × 512 px (1:1, PNG/SVG)')}
         ${renderUploadWidget('br_logo_dark', b.logo_dark_url, 'Logo Dark Mode (Opsional)', 'image/*', 'branding', '512 × 512 px (1:1, PNG/SVG)')}
         ${renderUploadWidget('br_favicon', b.favicon_url, 'Favicon (PNG/ICO)', 'image/*', 'branding', '64 × 64 px / 512 × 512 px (1:1)')}
@@ -2308,7 +2305,6 @@
         <h2 class="text-lg font-extrabold">${esc(c.title)}</h2>
         ${lesson ? `
           <div class="text-sm font-bold text-[var(--brand-primary)]">${esc(lesson.title)}</div>
-          ${lesson.video_url ? `<div class="aspect-video rounded-2xl overflow-hidden bg-black"><iframe src="${esc(lesson.video_url)}" class="w-full h-full" allowfullscreen></iframe></div>` : ''}
           ${lesson.video_url ? `<div class="aspect-video rounded-2xl overflow-hidden bg-black"><iframe src="${esc(toEmbedVideoUrl(lesson.video_url))}" class="w-full h-full" allowfullscreen></iframe></div><div><a href="${esc(lesson.video_url)}" target="_blank" rel="noopener" class="btn-secondary text-xs">Buka Video di Tab Baru ↗</a></div>` : ''}
           <div class="p-4 rounded-2xl bg-[var(--bg-surface-alt)] text-xs leading-relaxed">${esc(lesson.content)}</div>
           ${lesson.quiz ? `
@@ -2319,14 +2315,10 @@
               </div>
             </div>` : ''}
           <button onclick="window.app.markLessonComplete('${c.id}','${lesson.id}')" class="btn-primary text-xs">${(prog.completed_lessons || []).includes(lesson.id) ? '✓ Sudah Selesai' : 'Tandai Materi Selesai'}</button>
-        ` : `<p class="text-xs text-[var(--text-secondary)]">Belum ada materi pada kursus ini.</p>`}
         ` : (c.video_url ? `
           <div class="aspect-video rounded-2xl overflow-hidden bg-black"><iframe src="${esc(toEmbedVideoUrl(c.video_url))}" class="w-full h-full" allowfullscreen></iframe></div>
           <div class="flex flex-wrap gap-2"><a href="${esc(c.video_url)}" target="_blank" rel="noopener" class="btn-primary text-xs">Buka Video ↗</a></div>
           <div class="p-4 rounded-2xl bg-[var(--bg-surface-alt)] text-xs leading-relaxed">${esc(c.short_desc || '')}</div>
-        ` : `<p class="text-xs text-[var(--text-secondary)]">Belum ada materi atau link video pada kursus ini.</p>`)
-    }
-      </div >
         ` : `<p class="text-xs text-[var(--text-secondary)]">Belum ada materi atau link video pada kursus ini.</p>`)}
       </div>
       <div class="lg:col-span-4 surface-card p-5 space-y-4">
@@ -2339,8 +2331,6 @@
                 <span class="truncate">${esc(l.title)}</span>
                 <span>${(prog.completed_lessons || []).includes(l.id) ? '✓' : '▶'}</span>
               </button>`).join('')}
-          </div>`).join('') || `<div class="surface-card p-8 text-center text-xs text-[var(--text-secondary)] col-span-full">Belum ada paket membership yang tersedia.</div>`}
-      </div>`).join('') || ` < p class="text-xs text-[var(--text-secondary)]" > Belum ada modul kurikulum.</p > `}
           </div>`).join('') || `<p class="text-xs text-[var(--text-secondary)]">Belum ada modul kurikulum.</p>`}
       </div>
     </div>`;
@@ -2568,7 +2558,6 @@
         <div><label class="block text-xs font-semibold mb-1">Level</label><select id="mc_level" class="input-field"><option value="Beginner" ${c.level === 'Beginner' ? 'selected' : ''}>Beginner</option><option value="Intermediate" ${c.level === 'Intermediate' ? 'selected' : ''}>Intermediate</option><option value="Advanced" ${c.level === 'Advanced' ? 'selected' : ''}>Advanced</option></select></div>
         <div><label class="block text-xs font-semibold mb-1">Status</label><select id="mc_status" class="input-field"><option value="published" ${c.status === 'published' ? 'selected' : ''}>Published</option><option value="draft" ${c.status === 'draft' ? 'selected' : ''}>Draft</option></select></div>
       </div>
-      ${renderUploadWidget('mc_thumb', c.thumbnail, 'Thumbnail Kursus (16:9)', 'image/*', 'courses')}
       <div><label class="block text-xs font-semibold mb-1">Link Tujuan Membuka Video (YouTube / Google Drive / URL Video)</label><input id="mc_video_url" class="input-field" placeholder="https://www.youtube.com/watch?v=... atau link Google Drive" value="${esc(c.video_url || '')}" /></div>
       ${renderUploadWidget('mc_thumb', c.thumbnail, 'Thumbnail Kursus', 'image/*', 'courses', '1280 × 720 px (16:9, JPG/PNG/WEBP)')}
       <div class="flex justify-end gap-2 pt-2"><button type="button" onclick="window.app.closeModal()" class="btn-secondary text-xs">Batal</button><button type="submit" class="btn-primary text-xs">Simpan Kursus</button></div>
@@ -2584,7 +2573,6 @@
         title, slug: slugify(title), short_desc: document.getElementById('mc_desc').value,
         category: document.getElementById('mc_cat').value, instructor: document.getElementById('mc_inst').value,
         level: document.getElementById('mc_level').value, status: document.getElementById('mc_status').value,
-        price, is_free: price === 0, thumbnail: document.getElementById('mc_thumb').value,
         price, is_free: price === 0, video_url: document.getElementById('mc_video_url').value.trim(), thumbnail: document.getElementById('mc_thumb').value,
         sections: existing?.sections || []
       });
@@ -2859,185 +2847,4 @@
       closeModal(); renderRoute(); toast('Item berhasil dihapus.', 'info');
     }
 
-    // User actions
-    function openCoursePlayer(courseId) {
-      state.activeCourseId = courseId;
-      state.activeLessonId = null;
-      state.route = 'my_courses';
-      renderShell(); renderRoute();
-    }
-    function closeCoursePlayer() { state.activeCourseId = null; renderRoute(); }
-    function selectLesson(lessonId) { state.activeLessonId = lessonId; renderRoute(); }
-    function answerQuiz(chosen, correct) {
-      toast(chosen === correct ? 'Jawaban Anda benar!' : 'Kurang tepat, coba lagi.', chosen === correct ? 'success' : 'error');
-    }
-    async function markLessonComplete(courseId, lessonId) {
-      const c = state.data.courses.find(x => x.id === courseId);
-      const total = (c?.sections || []).flatMap(s => s.lessons || []).length || 1;
-      const progId = `${state.user.id}_${courseId}`;
-      const existing = state.data.course_progress.find(p => p.id === progId) || { userId: state.user.id, courseId, completed_lessons: [] };
-      const set = new Set(existing.completed_lessons || []);
-      set.add(lessonId);
-      const completed = [...set];
-      const percent = Math.min(100, Math.round((completed.length / total) * 100));
-      await saveDoc('course_progress', progId, { userId: state.user.id, courseId, completed_lessons: completed, last_lesson_id: lessonId, percent });
-      renderRoute(); toast(`Materi ditandai selesai (${percent}%)`, 'success');
-    }
-
-    function openItemDetail(type, id) {
-      if (type === 'course') { openCoursePlayer(id); return; }
-      const map = { tool: state.data.tools, template: state.data.templates, market: state.data.market_products };
-      const item = (map[type] || []).find(x => x.id === id);
-      if (!item) return;
-      const url = item.url || item.file_url;
-      const isDl = item.direct_download !== false || isDirectFileUrl(url);
-      const dlName = item.file_name || `${item.slug || 'file'}`;
-      openModal(`
-    <h3 class="text-lg font-bold mb-2">${esc(item.name || item.title)}</h3>
-    <p class="text-xs text-[var(--text-secondary)] mb-4">${esc(item.full_desc || item.description || item.short_desc || '')}</p>
-    ${item.guide ? `<div class="p-3 rounded-xl bg-[var(--bg-surface-alt)] text-xs mb-4"><strong>Panduan:</strong> ${esc(item.guide)}</div>` : ''}
-    <div class="flex justify-end gap-2">
-      <button onclick="window.app.closeModal()" class="btn-secondary text-xs">Tutup</button>
-      ${isDl
-          ? `<button onclick="window.app.downloadFile('${esc(url)}','${esc(dlName)}')" class="btn-primary text-xs">Unduh File</button>`
-          : `<a href="${esc(url)}" target="_blank" rel="noopener" class="btn-primary text-xs">Buka Tautan ↗</a>`}
-    </div>`);
-    }
-
-    function openCheckoutModal(type, id) {
-      if (state.user?.role !== 'admin' && !state.rolePermissions.user_can_checkout) {
-        toast('Pembelian / checkout saat ini dinonaktifkan oleh Admin.', 'error');
-        return;
-      }
-      const map = { course: state.data.courses, template: state.data.templates, market: state.data.market_products, membership: state.data.membership_plans };
-      const item = (map[type] || []).find(x => x.id === id);
-      if (!item) return;
-      const title = item.title || item.name;
-      const amount = item.discount_price || item.price || 0;
-      openModal(`
-    <h3 class="text-lg font-bold mb-1">Checkout Pesanan</h3>
-    <p class="text-xs text-[var(--text-secondary)] mb-4">${esc(title)} — <strong class="text-[var(--brand-primary)]">${formatRp(amount)}</strong></p>
-    <div class="p-3.5 rounded-2xl bg-[var(--bg-surface-alt)] text-xs space-y-1 mb-4">
-      <div><strong>Transfer Bank:</strong> ${esc(state.general.payment_bank_name)} ${esc(state.general.payment_bank_account)} (a/n ${esc(state.general.payment_bank_holder)})</div>
-      <div><strong>QRIS:</strong> ${esc(state.general.payment_qris_note)}</div>
-    </div>
-    <form onsubmit="window.app.submitCheckout(event,'${type}','${id}','${esc(title)}',${amount})" class="space-y-3">
-      <div><label class="block text-xs font-semibold mb-1">Metode Pembayaran</label><select id="co_method" class="input-field"><option value="Transfer Bank (${esc(state.general.payment_bank_name)})">Transfer Bank (${esc(state.general.payment_bank_name)})</option><option value="QRIS">QRIS</option></select></div>
-      <div><label class="block text-xs font-semibold mb-1">Catatan / Bukti Transfer</label><input id="co_note" class="input-field" placeholder="Contoh: Transfer a/n Nama Anda" required /></div>
-      <div class="flex justify-end gap-2 pt-2"><button type="button" onclick="window.app.closeModal()" class="btn-secondary text-xs">Batal</button><button type="submit" class="btn-primary text-xs">Kirim Konfirmasi Pembayaran</button></div>
-    </form>`);
-    }
-
-    async function submitCheckout(e, itemType, itemId, itemTitle, amount) {
-      e.preventDefault();
-      const txId = `TRX-${Date.now().toString().slice(-6)}`;
-      await saveDoc('transactions', txId, {
-        userId: state.user.id, userName: state.user.name, itemType, itemId, itemTitle, amount,
-        method: document.getElementById('co_method').value, proof_note: document.getElementById('co_note').value,
-        status: 'waiting_verification'
-      });
-      closeModal(); navigate('my_purchases');
-      toast('Pesanan dibuat! Menunggu verifikasi Admin.', 'success');
-    }
-
-    async function toggleFavorite(itemType, itemId, title) {
-      if (state.user?.role !== 'admin' && !state.rolePermissions.user_can_favorite) {
-        toast('Fitur favorit saat ini dinonaktifkan oleh Admin.', 'error');
-        return;
-      }
-      const existing = state.data.favorites.find(f => f.userId === state.user.id && f.itemId === itemId);
-      if (existing) { await removeDoc('favorites', existing.id); toast('Dihapus dari favorit.', 'info'); }
-      else { await saveDoc('favorites', `${state.user.id}_${itemId}`, { userId: state.user.id, itemType, itemId, title }); toast('Ditambahkan ke favorit.', 'success'); }
-      renderRoute();
-    }
-
-    async function markAllNotificationsRead() {
-      for (const n of state.data.notifications) {
-        const rb = new Set(n.read_by || []);
-        if (!rb.has(state.user.id)) { rb.add(state.user.id); await saveDoc('notifications', n.id, { read_by: [...rb] }); }
-      }
-      renderShell(); renderRoute(); toast('Semua notifikasi ditandai sudah dibaca.', 'info');
-    }
-
-    async function saveProfileForm(e) {
-      e.preventDefault();
-      if (state.user?.role !== 'admin' && !state.rolePermissions.user_can_edit_profile) {
-        toast('Perubahan profil saat ini dinonaktifkan oleh Admin.', 'error');
-        return;
-      }
-      const name = document.getElementById('pf_name').value.trim();
-      state.user.name = name;
-      await saveDoc('users', state.user.id, { name });
-      renderShell(); toast('Profil diperbarui.', 'success');
-    }
-
-    function setDateFilter(f) { state.dateFilter = f; renderRoute(); }
-
-    // Expose public API to window.app
-    window.app = {
-      state, toggleTheme, switchAuthTab, handleAuthSubmit, loginWithGoogle, demoLogin, logout,
-      switchWorkspace, navigate, openMobileDrawer, closeMobileDrawer, handleGlobalSearch,
-      handleFileSelect, downloadFile, closeModal, showLegalModal, setDateFilter,
-      openUserModal, saveUserModal, toggleUserStatus, saveRolePermissions,
-      openCourseModal, saveCourseModal, openCurriculumModal, addLessonToCourse,
-      openToolModal, openTemplateModal, openMarketModal, saveSimpleCatalog,
-      openCategoryModal, saveCategory, verifyTransaction,
-      openGrantAccessModal, saveGrantAccess, toggleMembershipFeature, openPlanModal, savePlan,
-      openAnnouncementModal, saveAnnouncement, saveBrandingForm, saveGeneralForm,
-      exportBackupJSON, confirmDelete, executeDelete,
-      openCoursePlayer, closeCoursePlayer, selectLesson, answerQuiz, markLessonComplete,
-      openItemDetail, openCheckoutModal, submitCheckout, toggleFavorite, markAllNotificationsRead, saveProfileForm,
-      renderRoute
-    };
-
-    // ============================================================================
-    // BOOTSTRAP APPLICATION
-    // ============================================================================
-    (async function boot() {
-      applyBrandingToDOM();
-      applyTheme(state.branding.default_theme || 'light');
-      document.getElementById('auth-screen').classList.remove('hidden');
-
-      if (IS_PREVIEW) {
-        document.getElementById('preview-auth-banner').classList.remove('hidden');
-        document.getElementById('auth-screen').classList.remove('hidden');
-      } else {
-        try {
-          await initFirebaseSDK();
-          onAuthStateChanged(auth, async (fbUser) => {
-            if (!fbUser) {
-              document.getElementById('app-shell').classList.add('hidden');
-              document.getElementById('auth-screen').classList.remove('hidden');
-              return;
-            }
-            let userData = { id: fbUser.uid, name: fbUser.displayName || fbUser.email.split('@')[0], email: fbUser.email, role: 'user', status: 'active' };
-            try {
-              const uSnap = await getDoc(doc(db, 'users', fbUser.uid));
-              if (uSnap.exists()) {
-                userData = { ...userData, ...uSnap.data(), id: fbUser.uid };
-              } else {
-                await setDoc(doc(db, 'users', fbUser.uid), {
-                  name: userData.name, email: userData.email, role: 'user', status: 'active',
-                  membership_status: 'none', created_at: new Date().toISOString()
-                });
-              }
-            } catch (uErr) {
-              console.error(uErr);
-              toast('Izin Firestore belum aktif. Pastikan firestore.rules sudah di-Publish di Firebase Console.', 'error');
-            }
-            await enterApp(userData);
-          });
-        } catch (err) {
-          document.getElementById('auth-screen').classList.remove('hidden');
-          const errEl = document.getElementById('auth-error');
-          if (errEl) {
-            errEl.textContent = 'Gagal menghubungkan ke Firebase. Periksa firebaseConfig Anda: ' + (err.message || err);
-            errEl.classList.remove('hidden');
-          }
-        }
-      }
-    })();
-  </script>
-</body>
-
-</html>
+    // User acti
