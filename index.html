@@ -1403,6 +1403,15 @@
     // ============================================================================
     // REUSABLE FILE / THUMBNAIL UPLOADER (DRAG & DROP + PREVIEW + VALIDATION)
     // ============================================================================
+    function toEmbedVideoUrl(url = '') {
+      if (!url) return '';
+      const yt1 = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([A-Za-z0-9_-]{6,})/i);
+      if (yt1) return `https://www.youtube.com/embed/${yt1[1]}`;
+      const gd = url.match(/drive\.google\.com\/file\/d\/([^/]+)/i);
+      if (gd) return `https://drive.google.com/file/d/${gd[1]}/preview`;
+      return url;
+    }
+
     function toDirectDownloadUrl(url = '') {
       if (!url) return '';
       const gd1 = url.match(/drive\.google\.com\/file\/d\/([^/]+)/i);
@@ -2279,6 +2288,7 @@
         ${lesson ? `
           <div class="text-sm font-bold text-[var(--brand-primary)]">${esc(lesson.title)}</div>
           ${lesson.video_url ? `<div class="aspect-video rounded-2xl overflow-hidden bg-black"><iframe src="${esc(lesson.video_url)}" class="w-full h-full" allowfullscreen></iframe></div>` : ''}
+          ${lesson.video_url ? `<div class="aspect-video rounded-2xl overflow-hidden bg-black"><iframe src="${esc(toEmbedVideoUrl(lesson.video_url))}" class="w-full h-full" allowfullscreen></iframe></div><div><a href="${esc(lesson.video_url)}" target="_blank" rel="noopener" class="btn-secondary text-xs">Buka Video di Tab Baru ↗</a></div>` : ''}
           <div class="p-4 rounded-2xl bg-[var(--bg-surface-alt)] text-xs leading-relaxed">${esc(lesson.content)}</div>
           ${lesson.quiz ? `
             <div class="p-4 rounded-2xl border border-indigo-500/30 bg-indigo-500/5 space-y-2">
@@ -2289,6 +2299,11 @@
             </div>` : ''}
           <button onclick="window.app.markLessonComplete('${c.id}','${lesson.id}')" class="btn-primary text-xs">${(prog.completed_lessons || []).includes(lesson.id) ? '✓ Sudah Selesai' : 'Tandai Materi Selesai'}</button>
         ` : `<p class="text-xs text-[var(--text-secondary)]">Belum ada materi pada kursus ini.</p>`}
+        ` : (c.video_url ? `
+          <div class="aspect-video rounded-2xl overflow-hidden bg-black"><iframe src="${esc(toEmbedVideoUrl(c.video_url))}" class="w-full h-full" allowfullscreen></iframe></div>
+          <div class="flex flex-wrap gap-2"><a href="${esc(c.video_url)}" target="_blank" rel="noopener" class="btn-primary text-xs">Buka Video ↗</a></div>
+          <div class="p-4 rounded-2xl bg-[var(--bg-surface-alt)] text-xs leading-relaxed">${esc(c.short_desc || '')}</div>
+        ` : `<p class="text-xs text-[var(--text-secondary)]">Belum ada materi atau link video pada kursus ini.</p>`)}
       </div>
       <div class="lg:col-span-4 surface-card p-5 space-y-4">
         <h3 class="font-bold text-sm">Kurikulum Kursus</h3>
@@ -2301,6 +2316,7 @@
                 <span>${(prog.completed_lessons || []).includes(l.id) ? '✓' : '▶'}</span>
               </button>`).join('')}
           </div>`).join('') || `<div class="surface-card p-8 text-center text-xs text-[var(--text-secondary)] col-span-full">Belum ada paket membership yang tersedia.</div>`}
+          </div>`).join('') || `<p class="text-xs text-[var(--text-secondary)]">Belum ada modul kurikulum.</p>`}
       </div>
     </div>`;
       }
@@ -2528,6 +2544,7 @@
         <div><label class="block text-xs font-semibold mb-1">Status</label><select id="mc_status" class="input-field"><option value="published" ${c.status === 'published' ? 'selected' : ''}>Published</option><option value="draft" ${c.status === 'draft' ? 'selected' : ''}>Draft</option></select></div>
       </div>
       ${renderUploadWidget('mc_thumb', c.thumbnail, 'Thumbnail Kursus (16:9)', 'image/*', 'courses')}
+      <div><label class="block text-xs font-semibold mb-1">Link Tujuan Membuka Video (YouTube / Google Drive / URL Video)</label><input id="mc_video_url" class="input-field" placeholder="https://www.youtube.com/watch?v=... atau link Google Drive" value="${esc(c.video_url || '')}" /></div>
       ${renderUploadWidget('mc_thumb', c.thumbnail, 'Thumbnail Kursus', 'image/*', 'courses', '1280 × 720 px (16:9, JPG/PNG/WEBP)')}
       <div class="flex justify-end gap-2 pt-2"><button type="button" onclick="window.app.closeModal()" class="btn-secondary text-xs">Batal</button><button type="submit" class="btn-primary text-xs">Simpan Kursus</button></div>
     </form>`);
@@ -2543,6 +2560,7 @@
           category: document.getElementById('mc_cat').value, instructor: document.getElementById('mc_inst').value,
           level: document.getElementById('mc_level').value, status: document.getElementById('mc_status').value,
           price, is_free: price === 0, thumbnail: document.getElementById('mc_thumb').value,
+          price, is_free: price === 0, video_url: document.getElementById('mc_video_url').value.trim(), thumbnail: document.getElementById('mc_thumb').value,
           sections: existing?.sections || []
         });
         closeModal(); renderRoute(); toast('Kursus berhasil disimpan.', 'success');
